@@ -1,5 +1,7 @@
 # AI-assisted Network Security Monitoring
 
+[![Tests](https://github.com/EngHusseinAkil/AI-Network-Security/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/EngHusseinAkil/AI-Network-Security/actions/workflows/tests.yml)
+
 A defensive network-monitoring reference application built with Flask, SQLAlchemy,
 Scapy abstractions, and scikit-learn. It turns bounded packet metadata into
 operator-reviewed AI recommendations. It does not retain packet payloads and does
@@ -197,6 +199,6 @@ inference; `alerts/`, `notifications/`, `defense/` explicit workflows;
 
 Local development history attributes the inspected commits to Hussein Akil. The public snapshot was selected from the current working source, including ongoing changes; it does not claim historical commits or uncommitted features are a released product. Private academic material and historical Git objects were not imported.
 
-Priorities: run the test suite automatically on GitHub, add a chronological train/test split next to the current class-balanced one, and evaluate improvements to minority-class precision/recall without leakage. A schema change requires a new compatible live-feature pipeline and model, not merely another benchmark score.
+Priorities: add a chronological train/test split next to the current class-balanced one and evaluate improvements to minority-class precision/recall without leakage. A schema change requires a new compatible live-feature pipeline and model, not merely another benchmark score.
 
 Source license: [MIT](LICENSE).

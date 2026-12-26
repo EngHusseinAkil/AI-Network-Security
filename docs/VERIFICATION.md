@@ -8,6 +8,8 @@ Fresh download, new environment from `requirements.txt`, Python 3.11.9 on Window
 
 The 4 skipped tests check one saved CICIDS2017 benchmark run. They need the dataset and trained model, which are not in this repository, and they were not run for this record. `tests/test_cicids2017_split_synthetic.py` runs the same split, sampling and metrics code on small made-up data. It does not confirm the published benchmark numbers.
 
+GitHub also runs the full suite on Linux and Windows after every push ([workflow](../.github/workflows/tests.yml)). The same 4 tests are skipped there.
+
 What changed since October:
 
 - The train/test overlap check always reported 0 without measuring it. It now compares the rows that were written. The benchmark was not rerun after this change.
