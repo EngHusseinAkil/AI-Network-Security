@@ -1,7 +1,7 @@
 """Scientific CICIDS2017 training/evaluation workflow.
 
 The workflow is intentionally separate from application activation. It verifies the
-processed data, builds a label-independent temporal split, trains a fixed Random
+processed data, builds a feature-group split balanced by class, trains a fixed Random
 Forest baseline, evaluates it once on the untouched primary test partition, and
 persists a new inactive artifact.
 """
@@ -205,7 +205,11 @@ def build_feature_groups() -> tuple[dict[str, Any], Path]:
 
 
 def build_primary_split(connection: sqlite3.Connection) -> dict[str, Any]:
-    """Assign complete feature groups using deterministic class-vector balancing."""
+    """Assign complete feature groups using deterministic class-vector balancing.
+
+    Rows with identical features always stay on the same side. The split is not
+    chronological: training rows can be later than test rows.
+    """
     train_path, test_path = SPLIT_DIR / "primary_train.csv", SPLIT_DIR / "primary_test.csv"
     fields = FEATURE_ONLY_COLUMNS + ["label", "source_file", "original_row", "timestamp", "feature_only_hash"]
     group_vectors: dict[str, Counter[str]] = defaultdict(Counter)
@@ -229,6 +233,7 @@ def build_primary_split(connection: sqlite3.Connection) -> dict[str, Any]:
     train_counts, test_counts = Counter(), Counter()
     train_rows = test_rows = 0
     source_ranges: dict[str, dict[str, Any]] = {}
+    written_digests: dict[str, set[str]] = {"train": set(), "test": set()}
     with train_path.open("w", newline="", encoding="utf-8") as train_handle, test_path.open("w", newline="", encoding="utf-8") as test_handle:
         train_writer, test_writer = csv.DictWriter(train_handle, fieldnames=fields), csv.DictWriter(test_handle, fieldnames=fields)
         train_writer.writeheader(); test_writer.writeheader()
@@ -237,12 +242,10 @@ def build_primary_split(connection: sqlite3.Connection) -> dict[str, Any]:
             total = connection.execute("SELECT COUNT(*) FROM rows WHERE source_file=?", (source,)).fetchone()[0]
             rows = connection.execute("SELECT * FROM rows WHERE source_file=? ORDER BY timestamp_key, original_row", (source,))
             source_ranges[source] = {"rows": total, "train_min": None, "train_max": None, "test_min": None, "test_max": None}
-            for index, row in enumerate(rows):
-                # 20 temporal blocks; blocks 0-15 are the nominal training side.
-                block = min(19, (index * 20) // max(total, 1))
+            for row in rows:
                 digest = row[6]
-                candidate = "test" if block >= 16 else "train"
-                partition = group_partition.setdefault(digest, candidate)
+                partition = group_partition[digest]
+                written_digests[partition].add(digest)
                 out = dict(zip(["row_id", "source_file", "original_row", "timestamp", "timestamp_key", "label", "feature_hash"] + FEATURE_ONLY_COLUMNS, row))
                 out["feature_only_hash"] = digest
                 out.pop("row_id", None); out.pop("timestamp_key", None); out.pop("feature_hash", None)
@@ -254,8 +257,8 @@ def build_primary_split(connection: sqlite3.Connection) -> dict[str, Any]:
                     test_writer.writerow(out); test_rows += 1; test_counts[row[5]] += 1
                     source_ranges[source]["test_min"] = source_ranges[source]["test_min"] or row[3]
                     source_ranges[source]["test_max"] = row[3]
-    overlap = set()
-    # Group assignment is authoritative by construction; no digest can be emitted twice.
+    # Measured from the rows actually written, not assumed from the assignment.
+    overlap = written_digests["train"] & written_digests["test"]
     if set(train_counts) != set(LABELS) or set(test_counts) != set(LABELS):
         raise RuntimeError(f"STOP: primary split missing class: train={train_counts}, test={test_counts}")
     audit = {

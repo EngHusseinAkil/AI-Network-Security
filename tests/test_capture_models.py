@@ -5,6 +5,7 @@ import pytest
 
 from network.capture_models import (
     CapturedPacketMetadata, CaptureLimitsSnapshot, CaptureStatusSnapshot,
+    FlowEndpointMetadata,
 )
 from network.constants import CaptureState
 
@@ -39,10 +40,19 @@ def test_invalid_packet_lengths(value):
         packet(packet_length=value)
 
 
-def test_packet_dto_has_only_safe_fields():
+def test_packet_dto_has_only_payload_free_fields():
     assert {f.name for f in fields(CapturedPacketMetadata)} == {
-        "timestamp", "packet_length", "protocol", "interface_key", "direction"
+        "timestamp", "packet_length", "protocol", "interface_key", "direction",
+        "endpoint_metadata",
     }
+
+
+def test_endpoint_metadata_is_optional_and_limited_to_addresses():
+    # Addresses identify devices, so any new field here needs a privacy review.
+    assert {f.name for f in fields(FlowEndpointMetadata)} == {
+        "source_ip", "destination_ip", "source_mac", "destination_mac"
+    }
+    assert packet().endpoint_metadata is None
 
 
 @pytest.mark.parametrize("value", [math.nan, math.inf, -1, True])

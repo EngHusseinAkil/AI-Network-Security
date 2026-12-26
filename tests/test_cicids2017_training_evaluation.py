@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.metrics import roc_auc_score
 
 from ai.cicids2017_preprocessing import encode_protocol
@@ -14,6 +15,21 @@ from ai.cicids2017_training_evaluation import LABELS, feature_only_hash, sha256_
 SUBSET_MANIFEST = Path("data/processed/cicids2017/training_subset/training_subset_manifest.json")
 TEST_SPLIT = Path("data/processed/cicids2017/splits/primary_test.csv")
 REGISTRY = Path("models/registry.json")
+BENCHMARK_ARTIFACTS = (
+    Path("data/processed/cicids2017/splits/primary_split_audit.json"),
+    Path("data/processed/cicids2017/splits/training_evaluation_summary.json"),
+    SUBSET_MANIFEST,
+    TEST_SPLIT,
+    REGISTRY,
+    Path("models/model_cicids2017-rf-1.0.0/estimator.joblib"),
+)
+
+# These tests check one saved benchmark run. Its dataset and model are not in the
+# repository. test_cicids2017_split_synthetic.py checks the same code without them.
+requires_benchmark_artifacts = pytest.mark.skipif(
+    not all(path.exists() for path in BENCHMARK_ARTIFACTS),
+    reason="needs the local CICIDS2017 benchmark files, which are not distributed",
+)
 
 
 def test_feature_only_hash_excludes_label_by_contract():
@@ -30,6 +46,7 @@ def test_protocol_mapping_matches_raw_cicids_contract():
     assert [encode_protocol(str(value)) for value in (0, 6, 17, 1)] == [0, 1, 2, 3]
 
 
+@requires_benchmark_artifacts
 def test_primary_group_split_has_support_and_zero_overlap():
     audit = json.loads(Path("data/processed/cicids2017/splits/primary_split_audit.json").read_text())
     assert audit["feature_hash_overlap"] == 0
@@ -38,6 +55,7 @@ def test_primary_group_split_has_support_and_zero_overlap():
     assert min(audit["test_counts"].values()) > 0
 
 
+@requires_benchmark_artifacts
 def test_training_subset_retains_all_mandatory_threat_groups_and_is_deterministic():
     manifest = json.loads(SUBSET_MANIFEST.read_text(encoding="utf-8"))
     assert manifest["algorithm_version"] == "cicids2017-training-subset-v1"
@@ -50,6 +68,7 @@ def test_training_subset_retains_all_mandatory_threat_groups_and_is_deterministi
     assert manifest["output_sha256"]["training_subset.csv"] == "8245ded29e52e6e86f07e335695d5986cfe334af1745111254a3c9fe3c915467"
 
 
+@requires_benchmark_artifacts
 def test_training_subset_and_model_workflow_preserve_test_and_registry_state():
     manifest = json.loads(SUBSET_MANIFEST.read_text(encoding="utf-8"))
     assert manifest["untouched_test_sha256_before"] == manifest["untouched_test_sha256_after"]
@@ -60,6 +79,7 @@ def test_training_subset_and_model_workflow_preserve_test_and_registry_state():
     assert Path("models/model_cicids2017-rf-1.0.0/estimator.joblib").exists()
 
 
+@requires_benchmark_artifacts
 def test_saved_evaluation_metrics_recompute_from_confusion_and_saved_estimator():
     summary = json.loads(Path("data/processed/cicids2017/splits/training_evaluation_summary.json").read_text(encoding="utf-8"))
     primary = summary["primary"]

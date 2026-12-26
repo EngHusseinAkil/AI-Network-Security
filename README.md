@@ -7,11 +7,11 @@ not take operational action automatically.
 
 ## Portfolio status
 
-Research/prototype developed by Hussein Nabil Akil. This public source snapshot excludes raw/processed datasets, saved models, databases, packet captures, logs, and private academic reports. It does not establish a deployed IDS or production intrusion prevention.
+Version 1.0.0. Research/prototype developed by Hussein Nabil Akil. This public source snapshot excludes raw/processed datasets, saved models, databases, packet captures, logs, and private academic reports. It does not establish a deployed IDS or production intrusion prevention.
 
 **Start with:** [benchmark case study](docs/BENCHMARK_CASE_STUDY.md), [current verification](docs/VERIFICATION.md), and [synthetic demo instructions](docs/DEMO_GUIDE.md).
 
-The source includes explicit packet-capture and human-reviewed workflow implementations. The current branch also includes endpoint metadata for presentation joins; payload-free does not mean anonymous. Review the privacy impact before enabling capture. Some tests still expect the previous metadata contract.
+The source includes explicit packet-capture and human-reviewed workflow implementations. The current branch also includes endpoint metadata for presentation joins; payload-free does not mean anonymous. Review the privacy impact before enabling capture.
 
 ## Capabilities
 
@@ -43,7 +43,9 @@ flows, evaluations, and some counters are process-local and bounded. See
 - Browser mutations require an authenticated permitted role, POST, CSRF, and
   purpose-bound signed confirmation where applicable.
 - Capture stores metadata only; payload bytes and native interface identifiers
-  are excluded from metadata-flow records and status responses.
+  are excluded from metadata-flow records and status responses. Source and
+  destination IP addresses (and MAC addresses, when supplied) can be kept in
+  metadata-flow records.
 - Alert, notification, and defensive-action idempotency is enforced durably.
 - Production startup rejects weak secrets, debug/demo mode, fake providers,
   unsafe hosts, invalid proxy trust, and invalid database configuration.
@@ -195,6 +197,6 @@ inference; `alerts/`, `notifications/`, `defense/` explicit workflows;
 
 Local development history attributes the inspected commits to Hussein Akil. The public snapshot was selected from the current working source, including ongoing changes; it does not claim historical commits or uncommitted features are a released product. Private academic material and historical Git objects were not imported.
 
-Priorities: make the full suite reproducible, reconcile capture privacy-contract tests, remove environment-dependent health assumptions, and evaluate improvements to minority-class precision/recall without leakage. A schema change requires a new compatible live-feature pipeline and model, not merely another benchmark score.
+Priorities: run the test suite automatically on GitHub, add a chronological train/test split next to the current class-balanced one, and evaluate improvements to minority-class precision/recall without leakage. A schema change requires a new compatible live-feature pipeline and model, not merely another benchmark score.
 
 Source license: [MIT](LICENSE).

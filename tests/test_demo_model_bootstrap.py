@@ -207,7 +207,8 @@ def test_bootstrap_is_deterministic(tmp_path):
     assert first.labels == second.labels
     assert first.sample_count == second.sample_count == 8
     assert first.algorithm == second.algorithm == "RandomForestClassifier"
-    assert first.smoke_inference == second.smoke_inference
+    # Parallel trees are summed in any order, so the last float digit can differ.
+    assert first.smoke_inference == pytest.approx(second.smoke_inference, abs=1e-12)
 
     first_loaded = load_model_artifact(first.artifact_directory)
     second_loaded = load_model_artifact(second.artifact_directory)

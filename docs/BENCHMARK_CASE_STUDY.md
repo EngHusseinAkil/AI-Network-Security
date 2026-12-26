@@ -8,7 +8,7 @@ The inspected implementation derives eight numeric features: duration, packet co
 
 An independent streaming count confirmed **2,575,538 data rows**. SHA-256 was recomputed as `b925f77db5af43ee42156a70cf413431f7fd0d7ff305c1468ad3d6e646cdc154`, matching the preprocessing manifest. Raw-data provenance and licensing were not independently re-audited in this portfolio task.
 
-Saved model metadata records a 100-tree Random Forest fitted on a **500,001-row reduced training subset**, evaluated on a **516,085-row primary test partition**. The saved evaluation and local report describe a label-independent feature-group-aware split. The full 2,059,453-row primary training partition was not fitted because of a RAM safety gate. The preprocessing count must not be advertised as the training count.
+Saved model metadata records a 100-tree Random Forest fitted on a **500,001-row reduced training subset**, evaluated on a **516,085-row primary test partition**. The split keeps rows with identical features on the same side and uses class counts to put about 20% of each class in the test partition. It is not a chronological split, so it does not show how the model would perform on later traffic. The full 2,059,453-row primary training partition was not fitted because of a RAM safety gate. The preprocessing count must not be advertised as the training count.
 
 ## Recorded primary results
 
